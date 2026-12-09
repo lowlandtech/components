@@ -2,6 +2,7 @@
   <PropertyGroup>
     <IsPackable>false</IsPackable>
     <Version>2026.10.1</Version>
+    <LowlandTechCoreVersion Condition="'$(LowlandTechCoreVersion)' == ''">2026.10.3-20261101231129</LowlandTechCoreVersion>
     <Authors>wendellmva</Authors>
     <Company>LowlandTech</Company>
     <Product>LowlandTech.Components</Product>

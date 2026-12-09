@@ -53,6 +53,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<PackageReference Include="AngleSharp" Version="1.11.1" />
 		<PackageReference Include="bunit" Version="2.7.2" />
 		<PackageReference Include="LowlandTech.Plugins" Version="2026.10.1-20261024190755988902385" />
 		<PackageReference Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.8" />
