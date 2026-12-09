@@ -95,6 +95,11 @@ public sealed class SC01_SessionSurfaceStaleStateE2E
         // The route of the acceptance holds a live circuit open, so the reload
         // waits for the document and not for a network that never goes idle.
         await page.ReloadAsync(new PageReloadOptions { WaitUntil = WaitUntilState.Load });
+        await page.Locator("[data-testid='consumer-live']").WaitForAsync(new LocatorWaitForOptions
+        {
+            State = WaitForSelectorState.Visible,
+            Timeout = 30_000,
+        });
 
         // The surface repairs the stored state when it recovers from the stale
         // state, and the repair is what the next reload reads.

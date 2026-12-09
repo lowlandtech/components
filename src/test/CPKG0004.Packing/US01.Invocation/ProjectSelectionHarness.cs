@@ -176,7 +176,8 @@ internal sealed class ProjectSelectionHarness
     /// </summary>
     private static string Normalise(string output)
     {
-        var normalised = System.Text.RegularExpressions.Regex.Replace(output, @"\s*\|\s*", " ");
+        var normalised = System.Text.RegularExpressions.Regex.Replace(output, @"\x1B\[[0-?]*[ -/]*[@-~]", string.Empty);
+        normalised = System.Text.RegularExpressions.Regex.Replace(normalised, @"\s*\|\s*", " ");
         normalised = System.Text.RegularExpressions.Regex.Replace(normalised, @"~{2,}", " ");
         return System.Text.RegularExpressions.Regex.Replace(normalised, @"\s+", " ");
     }
