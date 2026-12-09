@@ -1,73 +1,274 @@
-namespace LowlandTech.Components.Tests.SPEC1088.DisclosurePilot.US01.Disclosure;
+using LowlandTech.Components.Tests.Refinement;
+using Microsoft.AspNetCore.Components.Rendering;
+
+using IUseCase = LowlandTech.Components.Tests.Refinement.IUseCase;
+
+namespace LowlandTech.Components.Tests.SPEC1088.DisclosurePilot.US01.Disclosure.UseCases;
 
 /// <summary>
-/// Test-side use case for CPKG0028-US01-SC01: Collapsible and Accordion share one disclosure behavior
-/// while each keeps its markup, labels, composition and public parameters. Planning inventory only.
+/// Test-side use case for CPKG0028-US01-SC01. It drives the <b>real</b> Collapsible and Accordion
+/// components through bUnit and captures the observable pilot behavior: markup wiring, callback
+/// sequences, single/multiple and collapsible rules, keyboard activation and the unpaired-child case.
 /// </summary>
 /// <remarks>
-/// Production seam (absent today): the CPKG0026 kernel plus the CPKG0027 adapter, consumed by
-/// <c>src/lib/Collapsible</c> and <c>src/lib/Accordion</c> through a shared
-/// <c>DisclosureBehavior</c> in <c>src/lib/Interaction</c>. Existing semantics that must survive:
-/// <list type="bullet">
-/// <item>Collapsible: <c>IsOpen</c>/<c>IsOpenChanged</c>, internal <c>Toggle()</c>, slots
-/// <c>collapsible</c>/<c>collapsible-trigger</c>/<c>collapsible-content</c> (baseline SPEC1014).</item>
-/// <item>Accordion: <c>Type</c> single/multiple, <c>Collapsible</c>, <c>Value</c>/<c>ValueChanged</c>,
-/// <c>AccordionState.Toggle/SetOpen/CloseAll/OpenItems</c>, trigger <c>aria-expanded</c>,
-/// <c>aria-controls</c>, <c>data-state</c> and arrow/Home/End roving focus (baseline SPEC1000).</item>
-/// </list>
-/// The pilot adds what Collapsible lacks today — trigger <c>aria-expanded</c>/<c>aria-controls</c>,
-/// hidden content when closed, and Enter/Space activation — and moves the shared single/multiple and
-/// collapsible rules into one behavior both components reduce. Tabs is deferred: roving focus with
-/// activation and an 11 KB trigger is a separate increment and is not accepted scope here.
+/// The pilot delivers the local disclosure layer only. No application transition starts here; a
+/// disclosure transition that needs a document action would leave through a host callback effect and
+/// the existing CPKG0023-0025 seam, which is a later scope and is not part of this acceptance.
 /// </remarks>
-public static class DisclosurePilotUseCase
+public sealed class DisclosurePilotUseCase : IUseCase, IDisposable
 {
-    public enum Category
+    private readonly List<BunitContext> contexts = [];
+
+    public IReadOnlyList<ResultCase> ResultCases { get; private set; } = [];
+
+    public IReadOnlyList<DisclosureObservation> Observations { get; private set; } = [];
+
+    public DisclosureObservation Observation(string uac) => Observations.Single(x => x.Uac == uac);
+
+    public Task ArrangeAsync() => Task.CompletedTask;
+
+    public Task InvokeAsync()
     {
-        Green,
-        Blue,
-        Red,
+        Observations =
+        [
+            CollapsibleToggle(),
+            CollapsibleMarkup(),
+            SingleAccordionReplaces(),
+            SingleAccordionRefusesClose(),
+            KeyboardOperation(),
+            SharedBehaviorParity(),
+            UnpairedContent(),
+        ];
+
+        ResultCases = [.. Observations.Select(observation => new ResultCase(observation.Uac, observation))];
+        return Task.CompletedTask;
     }
 
-    /// <summary>One planned pilot case: the component, the interaction script, and the named observations.</summary>
-    public sealed record Case(string Uac, Category Category, string Setup, string Action, string Expects, string Effects);
+    private BunitContext NewContext()
+    {
+        var context = new BunitContext { JSInterop = { Mode = JSRuntimeMode.Loose } };
+        contexts.Add(context);
+        return context;
+    }
 
-    /// <summary>Representative components and their accessible baseline.</summary>
-    public sealed record ComponentFixture(string Component, string Selector, string Baseline);
+    private DisclosureObservation CollapsibleToggle()
+    {
+        var changes = new List<bool>();
+        var cut = RenderCollapsible(changes);
 
-    public static ComponentFixture Collapsible() => new(
-        "Collapsible",
-        "[data-slot='collapsible-trigger']",
-        "SPEC1014.Collapsible: click toggles IsOpen and raises IsOpenChanged once");
+        var trigger = cut.Find("[data-slot='collapsible-trigger']");
+        trigger.Click();
+        trigger.Click();
 
-    public static ComponentFixture Accordion() => new(
-        "Accordion",
-        "[data-slot='accordion-trigger']",
-        "SPEC1000.Accordion: single replaces the open item, multiple adds, arrow keys move focus");
+        return new DisclosureObservation(
+            "01",
+            [.. changes.Select(value => value.ToString())],
+            [
+                .. cut.FindAll("[data-slot='collapsible-content']")
+                    .Select(content => "content-class:"
+                        + string.Join(' ', content.ClassList.Where(name => name.StartsWith("grid-rows", StringComparison.Ordinal)))),
+            ]);
+    }
 
-    /// <summary>Expected success, including the alternate success where a second item takes over.</summary>
-    public static IReadOnlyList<Case> Green { get; } =
-    [
-        new("01", Category.Green, "Collapsible closed, ChildContent with trigger and content", "click trigger", "open; IsOpenChanged raised once with true; click again closes with one more callback", "no application transition starts"),
-        new("02", Category.Green, "Collapsible closed", "inspect and then open", "trigger carries aria-expanded=false while closed and true when open; aria-controls names the content id; content is inert or hidden while closed", "none"),
-        new("03", Category.Green, "Accordion Type=single Collapsible=false, item A open", "activate item B", "B opens, A closes, ValueChanged raised once with B; the same behavior type is used by Collapsible", "none"),
-        new("05", Category.Green, "Accordion with three triggers; Collapsible with one", "ArrowDown, ArrowUp, Home, End, Enter and Space", "focus moves to the expected trigger for each key, Enter and Space activate the focused trigger, Space does not scroll", "none"),
-        new("06", Category.Green, "Collapsible and one Accordion item over the same shared behavior", "run the same event script on both", "both produce the identical state sequence and identical effect list, proving one shared behavior with local rendering", "none"),
-    ];
+    private DisclosureObservation CollapsibleMarkup()
+    {
+        var cut = RenderCollapsible([]);
 
-    /// <summary>Anticipated non-success the contract names deterministically.</summary>
-    public static IReadOnlyList<Case> Blue { get; } =
-    [
-        new("04", Category.Blue, "Accordion Type=single Collapsible=false with item A open", "activate item A", "refused with interaction.event.refused; A stays open, ValueChanged is not raised, no exception", "none"),
-    ];
+        var trigger = cut.Find("[data-slot='collapsible-trigger']");
+        var content = cut.Find("[data-slot='collapsible-content']");
+        var closedExpanded = trigger.GetAttribute("aria-expanded") ?? "missing";
+        var closedControls = trigger.GetAttribute("aria-controls") ?? "missing";
+        var closedHidden = content.GetAttribute("aria-hidden") ?? "missing";
+        var contentId = content.Id ?? "missing";
 
-    /// <summary>Invalid or failing conditions with their diagnostic and stop outcome.</summary>
-    public static IReadOnlyList<Case> Red { get; } =
-    [
-        new("07", Category.Red, "Collapsible whose content renders without a trigger", "render", "reports interaction.pilot.unpaired-child, renders the content without interactive affordance and does not throw", "none"),
-    ];
+        trigger.Click();
 
-    public static IReadOnlyList<Case> All { get; } = [.. Green, .. Blue, .. Red];
+        return new DisclosureObservation(
+            "02",
+            [],
+            [
+                $"aria-expanded:{closedExpanded}",
+                $"aria-controls:{closedControls}",
+                $"aria-hidden:{closedHidden}",
+                $"content-id:{contentId}",
+                $"after-open-aria-expanded:{cut.Find("[data-slot='collapsible-trigger']").GetAttribute("aria-expanded") ?? "missing"}",
+            ]);
+    }
 
-    public static Case CaseFor(string uac) => All.Single(x => x.Uac == uac);
+    private DisclosureObservation SingleAccordionReplaces()
+    {
+        var values = new List<string?>();
+        var cut = RenderAccordion(values, itemCount: 2, openedIndex: 0);
+
+        cut.FindAll("[data-slot='accordion-trigger']")[1].Click();
+
+        return new DisclosureObservation("03", [.. values.Select(value => value ?? "null")], [Expanded(cut)]);
+    }
+
+    private DisclosureObservation SingleAccordionRefusesClose()
+    {
+        var values = new List<string?>();
+        var cut = RenderAccordion(values, itemCount: 2, openedIndex: 0);
+
+        cut.FindAll("[data-slot='accordion-trigger']")[0].Click();
+
+        return new DisclosureObservation("04", [.. values.Select(value => value ?? "null")], [Expanded(cut)]);
+    }
+
+    private DisclosureObservation KeyboardOperation()
+    {
+        var values = new List<string?>();
+        var cut = RenderAccordion(values, itemCount: 3, openedIndex: null);
+        var context = contexts[^1];
+
+        var triggers = cut.FindAll("[data-slot='accordion-trigger']");
+        triggers[0].KeyDown(new KeyboardEventArgs { Key = "ArrowDown" });
+        triggers[0].KeyDown(new KeyboardEventArgs { Key = "End" });
+        triggers[0].KeyDown(new KeyboardEventArgs { Key = "Enter" });
+
+        var focusCalls = context.JSInterop.Invocations
+            .Count(invocation => invocation.Identifier.Contains("focus", StringComparison.OrdinalIgnoreCase));
+
+        var collapsibleChanges = new List<bool>();
+        var collapsibleEnter = PressKey(
+            RenderCollapsible(collapsibleChanges).Find("[data-slot='collapsible-trigger']"),
+            "Enter");
+
+        return new DisclosureObservation(
+            "05",
+            [.. collapsibleChanges.Select(value => value.ToString())],
+            [$"focus-calls:{focusCalls}", Expanded(cut), $"collapsible-enter:{collapsibleEnter}"]);
+    }
+
+    private static string PressKey(AngleSharp.Dom.IElement element, string key)
+    {
+        try
+        {
+            element.KeyDown(new KeyboardEventArgs { Key = key });
+            return "handled";
+        }
+        catch (Bunit.MissingEventHandlerException)
+        {
+            return "no-handler";
+        }
+    }
+
+    private DisclosureObservation SharedBehaviorParity()
+    {
+        var changes = new List<bool>();
+        var collapsible = RenderCollapsible(changes);
+        var collapsibleTrigger = collapsible.Find("[data-slot='collapsible-trigger']");
+        collapsibleTrigger.Click();
+        collapsibleTrigger.Click();
+
+        var values = new List<string?>();
+        var accordion = RenderAccordion(values, itemCount: 1, openedIndex: null);
+        var accordionTrigger = accordion.Find("[data-slot='accordion-trigger']");
+        accordionTrigger.Click();
+        accordionTrigger.Click();
+
+        return new DisclosureObservation(
+            "06",
+            [.. changes.Select(value => value.ToString())],
+            [Expanded(accordion), "accordion-values:" + string.Join(',', values.Select(value => value ?? "null"))]);
+    }
+
+    private DisclosureObservation UnpairedContent()
+    {
+        string? thrown = null;
+        var triggerCount = 0;
+
+        try
+        {
+            var cut = NewContext().Render<Collapsible>(parameters => parameters
+                .Add(x => x.IsOpen, false)
+                .Add(x => x.ChildContent, ContentOnly()));
+
+            triggerCount = cut.FindAll("[data-slot='collapsible-trigger']").Count;
+        }
+        catch (Exception error)
+        {
+            thrown = error.GetType().Name;
+        }
+
+        return new DisclosureObservation("07", [], [$"unpaired-trigger-count:{triggerCount}"], thrown);
+    }
+
+    private IRenderedComponent<Collapsible> RenderCollapsible(List<bool> changes)
+        => NewContext().Render<Collapsible>(parameters => parameters
+            .Add(x => x.IsOpen, false)
+            .Add(x => x.IsOpenChanged, value => changes.Add(value))
+            .Add(x => x.ChildContent, TriggerAndContent()));
+
+    private IRenderedComponent<Accordion> RenderAccordion(List<string?> values, int itemCount, int? openedIndex)
+    {
+        var cut = NewContext().Render<Accordion>(parameters => parameters
+            .Add(x => x.Type, "single")
+            .Add(x => x.Collapsible, false)
+            .Add(x => x.ValueChanged, value => values.Add(value))
+            .Add(x => x.ChildContent, Items(itemCount)));
+
+        if (openedIndex is { } open)
+        {
+            cut.FindAll("[data-slot='accordion-trigger']")[open].Click();
+        }
+
+        return cut;
+    }
+
+    private static RenderFragment TriggerAndContent() => builder =>
+    {
+        builder.OpenComponent<CollapsibleTrigger>(0);
+        builder.AddAttribute(1, "ChildContent", (RenderFragment)(content => content.AddContent(0, "Details")));
+        builder.CloseComponent();
+        builder.OpenComponent<CollapsibleContent>(2);
+        builder.AddAttribute(3, "ChildContent", (RenderFragment)(content => content.AddContent(0, "Body")));
+        builder.CloseComponent();
+    };
+
+    private static RenderFragment ContentOnly() => builder =>
+    {
+        builder.OpenComponent<CollapsibleContent>(0);
+        builder.AddAttribute(1, "ChildContent", (RenderFragment)(content => content.AddContent(0, "Body")));
+        builder.CloseComponent();
+    };
+
+    private static RenderFragment Items(int itemCount) => builder =>
+    {
+        for (var index = 0; index < itemCount; index++)
+        {
+            var value = ((char)('a' + index)).ToString();
+            var sequence = index * 10;
+            builder.OpenComponent<AccordionItem>(sequence);
+            builder.AddAttribute(sequence + 1, "Value", value);
+            builder.AddAttribute(sequence + 2, "ChildContent", (RenderFragment)(item =>
+            {
+                item.OpenComponent<AccordionTrigger>(0);
+                item.AddAttribute(1, "ChildContent", (RenderFragment)(content => content.AddContent(0, value.ToUpperInvariant())));
+                item.CloseComponent();
+                item.OpenComponent<AccordionContent>(2);
+                item.AddAttribute(3, "ChildContent", (RenderFragment)(content => content.AddContent(0, $"Body {value}")));
+                item.CloseComponent();
+            }));
+            builder.CloseComponent();
+        }
+    };
+
+    private static string Expanded(IRenderedComponent<Accordion> cut)
+        => "expanded:" + string.Join(',', cut.FindAll("[data-slot='accordion-trigger']")
+            .Select(trigger => trigger.GetAttribute("aria-expanded") ?? "missing"));
+
+    public void Dispose()
+    {
+        foreach (var context in contexts)
+        {
+            context.Dispose();
+        }
+    }
 }
+
+public sealed record DisclosureObservation(
+    string Uac,
+    IReadOnlyList<string> CallbackValues,
+    IReadOnlyList<string> Marks,
+    string? Exception = null);

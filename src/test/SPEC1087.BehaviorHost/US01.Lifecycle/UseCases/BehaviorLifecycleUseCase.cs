@@ -1,67 +1,199 @@
-namespace LowlandTech.Components.Tests.SPEC1087.BehaviorHost.US01.Lifecycle;
+using LowlandTech.Components.Tests.Refinement;
+
+using IUseCase = LowlandTech.Components.Tests.Refinement.IUseCase;
+
+namespace LowlandTech.Components.Tests.SPEC1087.BehaviorHost.US01.Lifecycle.UseCases;
 
 /// <summary>
-/// Test-side use case for CPKG0027-US01-SC01: the Blazor adapter owns a behavior instance, turns UI
-/// input and host parameter changes into events, routes effects through an injected runner, and stops
-/// touching the render tree once disposed. Planning inventory only.
+/// Test-side use case for CPKG0027-US01-SC01. It drives <see cref="DummyDisclosureHost"/> — a
+/// TEMPORARY stand-in for the production adapter — through render, dispatch, controlled sync,
+/// disposal and effect-failure paths, and captures one typed observation per acceptance criterion.
 /// </summary>
 /// <remarks>
-/// Production seam (absent today): <c>LowlandTech.Components.Interaction</c> under
-/// <c>src/lib/Interaction</c>, consuming the CPKG0026 kernel:
-/// <list type="bullet">
-/// <item><c>InteractionComponentBase&lt;TState&gt;</c> : <c>ComponentBase</c>, <c>IAsyncDisposable</c></item>
-/// <item>parameters <c>[Parameter] TState? State</c> and <c>[Parameter] EventCallback&lt;TState&gt; StateChanged</c></item>
-/// <item><c>protected void Dispatch(InteractionEvent @event)</c>, <c>protected abstract IInteractionBehavior&lt;TState&gt; Behavior { get; }</c></item>
-/// <item><c>[Inject] IInteractionEffectRunner Effects</c> with <c>Task RunAsync(IInteractionEffect effect, CancellationToken ct)</c></item>
-/// <item>diagnostic codes <c>interaction.effect.stale</c>, <c>interaction.effect.runner-failed</c></item>
-/// </list>
-/// The adapter holds mutable state per instance only. It never calls a transition client, never owns a
-/// document and never re-implements CPKG0024's request/refusal/conflict/in-flight rules: a host callback
-/// effect is where an application action may start.
+/// The adapter is the local behavior layer only: it never starts an application transition. A host
+/// callback effect is where an application action may be started by the host through the existing
+/// CPKG0023-0025 seam. Implementation deletes the dummy and renders
+/// <c>InteractionComponentBase&lt;TState&gt;</c> in its place; observations keep their shape.
 /// </remarks>
-public static class BehaviorLifecycleUseCase
+public sealed class BehaviorLifecycleUseCase : IUseCase, IDisposable
 {
-    public enum Category
+    private readonly List<BunitContext> contexts = [];
+
+    public IReadOnlyList<ResultCase> ResultCases { get; private set; } = [];
+
+    public IReadOnlyList<LifecycleObservation> Observations { get; private set; } = [];
+
+    public LifecycleObservation Observation(string uac) => Observations.Single(x => x.Uac == uac);
+
+    public Task ArrangeAsync() => Task.CompletedTask;
+
+    public async Task InvokeAsync()
     {
-        Green,
-        Blue,
-        Red,
+        Observations =
+        [
+            InitialRender(),
+            Dispatch(),
+            EffectRouting(),
+            ControlledSync(),
+            await DisposalCancelsAsync(),
+            StaleCompletion(),
+            RunnerFailure(),
+        ];
+
+        ResultCases = [.. Observations.Select(observation => new ResultCase(observation.Uac, observation))];
+        await Task.Yield();
     }
 
-    /// <summary>One planned adapter case: the host component state, the UI action, and the named observations.</summary>
-    public sealed record Case(string Uac, Category Category, string Setup, string Action, string Expects, string Effects);
+    private BunitContext NewContext()
+    {
+        var context = new BunitContext { JSInterop = { Mode = JSRuntimeMode.Loose } };
+        contexts.Add(context);
+        return context;
+    }
 
-    /// <summary>Representative host: a disclosure behavior plus a recording effect runner.</summary>
-    public sealed record HostFixture(string Component, string ControlledState, string Runner);
+    private LifecycleObservation InitialRender()
+    {
+        var cut = NewContext().Render<DummyDisclosureHost>();
+        return Capture("01", cut, [], []);
+    }
 
-    public static HostFixture DisclosureHost(string state = "uncontrolled") => new(
-        Component: "DisclosureHost : InteractionComponentBase<DisclosureState> over the CPKG0026 disclosure behavior",
-        ControlledState: state,
-        Runner: "RecordingEffectRunner records (effect type, correlation id, cancellation token state) in call order");
+    private LifecycleObservation Dispatch()
+    {
+        var changes = new List<bool>();
+        var cut = NewContext().Render<DummyDisclosureHost>(parameters => parameters
+            .Add(host => host.StateChanged, value => changes.Add(value)));
 
-    /// <summary>Successful adaptation, including the alternate success where the host supplies the state.</summary>
-    public static IReadOnlyList<Case> Green { get; } =
-    [
-        new("01", Category.Green, "uncontrolled host, behavior default collapsed", "render", "renders data-state=closed; Reduce is not called during render", "none"),
-        new("02", Category.Green, "uncontrolled host, trigger click", "click once", "re-renders data-state=open; Reduce called once; StateChanged raised once with IsOpen=true", "focus then announce routed to the runner"),
-        new("03", Category.Green, "uncontrolled host, transition returning three effects", "click once", "the adapter awaits the runner for each effect in order and performs no focus/JS call itself", "runner observed three calls tagged with the event correlation id"),
-    ];
+        cut.Find("[data-slot='disclosure-trigger']").Click();
 
-    /// <summary>Anticipated non-success with its deterministic follow-up.</summary>
-    public static IReadOnlyList<Case> Blue { get; } =
-    [
-        new("04", Category.Blue, "host sets the controlled State parameter to expanded", "parameter change", "the adapter dispatches the sync as an explicit state.sync event; on refusal it keeps the host value and raises no StateChanged", "none"),
-        new("05", Category.Blue, "host disposed while an effect awaits", "dispose", "the pending effect is cancelled and its completion neither renders nor raises StateChanged", "runner observed the cancellation token cancelled"),
-    ];
+        return Capture("02", cut, [], changes);
+    }
 
-    /// <summary>Invalid or failing conditions with their diagnostic and stop outcome.</summary>
-    public static IReadOnlyList<Case> Red { get; } =
-    [
-        new("06", Category.Red, "result for a correlation id the adapter no longer owns", "late completion", "reports interaction.effect.stale, leaves the current state untouched and raises no StateChanged", "no further runner call"),
-        new("07", Category.Red, "runner throws for a focus effect", "click once", "reports interaction.effect.runner-failed, keeps the transitioned state and survives the render, no exception escapes the renderer", "none"),
-    ];
+    private LifecycleObservation EffectRouting()
+    {
+        var calls = new List<string>();
+        var cut = NewContext().Render<DummyDisclosureHost>(parameters => parameters
+            .Add(host => host.Runner, (effect, _) =>
+            {
+                calls.Add($"{effect.Kind}:{effect.Target}");
+                return Task.CompletedTask;
+            }));
 
-    public static IReadOnlyList<Case> All { get; } = [.. Green, .. Blue, .. Red];
+        cut.Find("[data-slot='disclosure-trigger']").Click();
 
-    public static Case CaseFor(string uac) => All.Single(x => x.Uac == uac);
+        return Capture("03", cut, calls, []);
+    }
+
+    private LifecycleObservation ControlledSync()
+    {
+        var changes = new List<bool>();
+        var cut = NewContext().Render<DummyDisclosureHost>(parameters => parameters
+            .Add(host => host.State, true)
+            .Add(host => host.StateChanged, value => changes.Add(value)));
+
+        return Capture("04", cut, [], changes);
+    }
+
+    private async Task<LifecycleObservation> DisposalCancelsAsync()
+    {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken observed = default;
+
+        var changes = new List<bool>();
+        var cut = NewContext().Render<DummyDisclosureHost>(parameters => parameters
+            .Add(host => host.StateChanged, value => changes.Add(value))
+            .Add(host => host.Runner, async (_, token) =>
+            {
+                observed = token;
+                entered.TrySetResult();
+                await gate.Task;
+            }));
+
+        var click = cut.Find("[data-slot='disclosure-trigger']").ClickAsync();
+        await entered.Task;
+        await cut.Instance.DisposeAsync();
+        gate.SetResult();
+
+        try
+        {
+            await click;
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected: the dispatch observed the cancellation.
+        }
+
+        return new LifecycleObservation(
+            "05",
+            null,
+            cut.Instance.ReduceCalls,
+            changes.Count,
+            [],
+            [],
+            cut.Instance.LastEvent,
+            TokenCancelled: observed.IsCancellationRequested);
+    }
+
+    private LifecycleObservation StaleCompletion()
+    {
+        var diagnostics = new List<string>();
+        var cut = NewContext().Render<DummyDisclosureHost>(parameters => parameters
+            .Add(host => host.OnDiagnostic, diagnostics.Add));
+
+        cut.Find("[data-slot='disclosure-trigger']").Click();
+        var current = cut.Instance.PendingCorrelation;
+        cut.Instance.CompleteLate("dispatch-that-already-completed");
+
+        return Capture("06", cut, [], [], diagnostics, current);
+    }
+
+    private LifecycleObservation RunnerFailure()
+    {
+        var diagnostics = new List<string>();
+        var cut = NewContext().Render<DummyDisclosureHost>(parameters => parameters
+            .Add(host => host.OnDiagnostic, diagnostics.Add)
+            .Add(host => host.Runner, (effect, _) => effect.Kind == "focus"
+                ? Task.FromException(new InvalidOperationException("focus runner failed"))
+                : Task.CompletedTask));
+
+        cut.Find("[data-slot='disclosure-trigger']").Click();
+
+        return Capture("07", cut, [], [], diagnostics);
+    }
+
+    private static LifecycleObservation Capture(
+        string uac,
+        IRenderedComponent<DummyDisclosureHost> cut,
+        IReadOnlyList<string> runnerCalls,
+        IReadOnlyList<bool> changes,
+        IReadOnlyList<string>? diagnostics = null,
+        string? correlation = null)
+        => new(
+            uac,
+            cut.Find("[data-slot='disclosure']").GetAttribute("data-state"),
+            cut.Instance.ReduceCalls,
+            changes.Count,
+            runnerCalls,
+            diagnostics ?? [],
+            cut.Instance.LastEvent,
+            Correlation: correlation);
+
+    public void Dispose()
+    {
+        foreach (var context in contexts)
+        {
+            context.Dispose();
+        }
+    }
 }
+
+public sealed record LifecycleObservation(
+    string Uac,
+    string? DataState,
+    int ReduceCalls,
+    int ChangeCount,
+    IReadOnlyList<string> RunnerCalls,
+    IReadOnlyList<string> Diagnostics,
+    string? LastEvent,
+    bool TokenCancelled = false,
+    string? Correlation = null);
