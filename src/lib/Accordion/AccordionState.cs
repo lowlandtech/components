@@ -22,6 +22,9 @@ public class AccordionState
     /// <summary>Raised once per transitioned change.</summary>
     public event Action? OnChange;
 
+    /// <summary>Raised with the outcome diagnostic when a change is refused or invalid.</summary>
+    public event Action<InteractionDiagnostic>? OnDiagnostic;
+
     /// <summary>Whether one item value is open.</summary>
     /// <param name="value">The item value.</param>
     public bool IsOpen(string value) => state.IsOpen(value);
@@ -34,6 +37,11 @@ public class AccordionState
 
         if (!outcome.HasTransitioned)
         {
+            if (outcome.Diagnostic is { } refusal)
+            {
+                OnDiagnostic?.Invoke(refusal);
+            }
+
             return;
         }
 
@@ -76,5 +84,6 @@ public class AccordionState
 
     private DisclosureState Current() => state with { Multiple = !string.Equals(Type, "single", StringComparison.Ordinal), Collapsible = Collapsible };
 }
+
 
 

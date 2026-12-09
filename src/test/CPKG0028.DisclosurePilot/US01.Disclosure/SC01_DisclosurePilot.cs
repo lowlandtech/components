@@ -47,6 +47,7 @@ public sealed class SC01_DisclosurePilot(ScenarioFixture<DisclosurePilotUseCase>
     {
         Result.Observation("04").Marks.ShouldBe(["expanded:true,false"]);
         Result.Observation("04").CallbackValues.ShouldBeEmpty();
+        Result.Observation("04").Diagnostics.ShouldContain("interaction.event.refused");
     }
 
     [Fact(DisplayName = "UAC05: keyboard operation moves focus and activates triggers")]
@@ -54,6 +55,7 @@ public sealed class SC01_DisclosurePilot(ScenarioFixture<DisclosurePilotUseCase>
     public void UAC05_KeyboardOperation()
     {
         Result.Observation("05").Marks.ShouldContain("collapsible-trigger:button:button");
+        Result.Observation("05").Marks.ShouldContain("space:native-default");
         Result.Observation("05").Marks.ShouldContain("focus-calls:2");
     }
 
@@ -63,6 +65,8 @@ public sealed class SC01_DisclosurePilot(ScenarioFixture<DisclosurePilotUseCase>
     {
         Result.Observation("06").CallbackValues.ShouldBe(["True", "False"]);
         Result.Observation("06").Marks.ShouldContain("accordion-values:a,null");
+        Result.Observation("06").Marks.ShouldContain("outcome-parity:True");
+        Result.Observation("06").Marks.ShouldContain(mark => mark.StartsWith("collapsible-outcomes:", StringComparison.Ordinal) && mark.Contains("effects:", StringComparison.Ordinal));
     }
 
     [Fact(DisplayName = "UAC07: an unpaired content child is reported instead of thrown")]
@@ -71,8 +75,11 @@ public sealed class SC01_DisclosurePilot(ScenarioFixture<DisclosurePilotUseCase>
     {
         Result.Observation("07").Exception.ShouldBeNull();
         Result.Observation("07").Marks.ShouldBe(["unpaired-trigger-count:0"]);
+        Result.Observation("07").Diagnostics.ShouldContain("interaction.pilot.unpaired-child");
     }
 }
+
+
 
 
 

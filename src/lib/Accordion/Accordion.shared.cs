@@ -1,3 +1,5 @@
+using LowlandTech.Components.Core.Interaction;
+
 namespace LowlandTech.Components;
 
 // This file extends the auto-generated Accordion partial class.
@@ -8,6 +10,9 @@ public partial class Accordion : IDisposable
     [Parameter] public string? DefaultValue { get; set; }
     [Parameter] public string? Value { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+
+    /// <summary>Receives the diagnostic when a group rule refuses a change.</summary>
+    [Parameter] public Action<InteractionDiagnostic>? OnDiagnostic { get; set; }
 
     internal AccordionState State { get; private set; } = new();
     internal List<AccordionItem> Items { get; } = new();
@@ -25,6 +30,7 @@ public partial class Accordion : IDisposable
             State.SetOpen(DefaultValue);
 
         State.OnChange += OnStateChanged;
+        State.OnDiagnostic += OnStateDiagnostic;
     }
 
     protected override void OnParametersSet()
@@ -107,8 +113,14 @@ public partial class Accordion : IDisposable
         item?.FocusTrigger();
     }
 
+    private void OnStateDiagnostic(InteractionDiagnostic diagnostic) => OnDiagnostic?.Invoke(diagnostic);
+
     public void Dispose()
     {
         State.OnChange -= OnStateChanged;
+        State.OnDiagnostic -= OnStateDiagnostic;
     }
 }
+
+
+

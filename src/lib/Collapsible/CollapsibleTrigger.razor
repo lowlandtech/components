@@ -14,6 +14,8 @@
 @code {
     [CascadingParameter] private Collapsible? Parent { get; set; }
 
+    protected override void OnInitialized() => Parent?.RegisterTrigger();
+
     private async Task OnClick()
     {
         if (Parent != null)
@@ -28,3 +30,4 @@
         return string.IsNullOrEmpty(Class) ? baseClass : $"{baseClass} {Class}";
     }
 }
+
