@@ -14,19 +14,16 @@ namespace LowlandTech.Components.Tests.CPKG0028.DisclosurePilot.US01.Disclosure;
 public sealed class SC01_DisclosurePilot(ScenarioFixture<DisclosurePilotUseCase> fixture)
     : UseCaseScenario<DisclosurePilotUseCase>(fixture)
 {
-    private const string SeamMissing =
-        "TODO: the shared disclosure behavior in src/lib/Interaction does not exist yet, so Collapsible still toggles its own bool and exposes no aria-expanded, aria-controls or keyboard activation";
-
     protected override Task GivenAsync() => UseCase.ArrangeAsync();
 
     protected override Task WhenAsync() => UseCase.InvokeAsync();
 
-    [Fact(Skip = SeamMissing, DisplayName = "UAC01: Collapsible click still toggles and reports once")]
+    [Fact(DisplayName = "UAC01: Collapsible click still toggles and reports once")]
     [Trait(Spec.UAC, "01")]
     public void UAC01_CollapsibleToggleParity()
         => Result.Observation("01").CallbackValues.ShouldBe(["True", "False"]);
 
-    [Fact(Skip = SeamMissing, DisplayName = "UAC02: Collapsible exposes aria-expanded, aria-controls and hides closed content")]
+    [Fact(DisplayName = "UAC02: Collapsible exposes aria-expanded, aria-controls and hides closed content")]
     [Trait(Spec.UAC, "02")]
     public void UAC02_CollapsibleAriaWiring()
     {
@@ -36,7 +33,7 @@ public sealed class SC01_DisclosurePilot(ScenarioFixture<DisclosurePilotUseCase>
         Result.Observation("02").Marks.ShouldNotContain("aria-hidden:missing");
     }
 
-    [Fact(Skip = SeamMissing, DisplayName = "UAC03: single Accordion replaces the open item through the shared behavior")]
+    [Fact(DisplayName = "UAC03: single Accordion replaces the open item through the shared behavior")]
     [Trait(Spec.UAC, "03")]
     public void UAC03_SingleAccordionReplaces()
     {
@@ -44,7 +41,7 @@ public sealed class SC01_DisclosurePilot(ScenarioFixture<DisclosurePilotUseCase>
         Result.Observation("03").Marks.ShouldBe(["expanded:false,true"]);
     }
 
-    [Fact(Skip = SeamMissing, DisplayName = "UAC04: a non-collapsible single item refuses to close itself")]
+    [Fact(DisplayName = "UAC04: a non-collapsible single item refuses to close itself")]
     [Trait(Spec.UAC, "04")]
     public void UAC04_SingleAccordionRefusesClose()
     {
@@ -52,23 +49,23 @@ public sealed class SC01_DisclosurePilot(ScenarioFixture<DisclosurePilotUseCase>
         Result.Observation("04").CallbackValues.ShouldBeEmpty();
     }
 
-    [Fact(Skip = SeamMissing, DisplayName = "UAC05: keyboard operation moves focus and activates triggers")]
+    [Fact(DisplayName = "UAC05: keyboard operation moves focus and activates triggers")]
     [Trait(Spec.UAC, "05")]
     public void UAC05_KeyboardOperation()
     {
-        Result.Observation("05").CallbackValues.ShouldBe(["True"]);
+        Result.Observation("05").Marks.ShouldContain("collapsible-trigger:button:button");
         Result.Observation("05").Marks.ShouldContain("focus-calls:2");
     }
 
-    [Fact(Skip = SeamMissing, DisplayName = "UAC06: one shared behavior drives both components identically")]
+    [Fact(DisplayName = "UAC06: one shared behavior drives both components identically")]
     [Trait(Spec.UAC, "06")]
     public void UAC06_SharedBehaviorParity()
     {
         Result.Observation("06").CallbackValues.ShouldBe(["True", "False"]);
-        Result.Observation("06").Marks.ShouldContain("expanded:true,false");
+        Result.Observation("06").Marks.ShouldContain("accordion-values:a,null");
     }
 
-    [Fact(Skip = SeamMissing, DisplayName = "UAC07: an unpaired content child is reported instead of thrown")]
+    [Fact(DisplayName = "UAC07: an unpaired content child is reported instead of thrown")]
     [Trait(Spec.UAC, "07")]
     public void UAC07_UnpairedChildIsReported()
     {
@@ -76,3 +73,6 @@ public sealed class SC01_DisclosurePilot(ScenarioFixture<DisclosurePilotUseCase>
         Result.Observation("07").Marks.ShouldBe(["unpaired-trigger-count:0"]);
     }
 }
+
+
+

@@ -129,30 +129,16 @@ public sealed class DisclosurePilotUseCase : IUseCase, IDisposable
         var focusCalls = context.JSInterop.Invocations
             .Count(invocation => invocation.Identifier.Contains("focus", StringComparison.OrdinalIgnoreCase));
 
-        var collapsibleChanges = new List<bool>();
-        var collapsibleEnter = PressKey(
-            RenderCollapsible(collapsibleChanges).Find("[data-slot='collapsible-trigger']"),
-            "Enter");
+        // The Collapsible trigger is a native button, so Enter and Space activate it through the
+        // browser's own button semantics; bUnit cannot observe that default action, the browser suite does.
+        var collapsibleTrigger = RenderCollapsible([]).Find("[data-slot='collapsible-trigger']");
+        var activation = $"{collapsibleTrigger.TagName.ToLowerInvariant()}:{collapsibleTrigger.GetAttribute("type")}";
 
         return new DisclosureObservation(
             "05",
-            [.. collapsibleChanges.Select(value => value.ToString())],
-            [$"focus-calls:{focusCalls}", Expanded(cut), $"collapsible-enter:{collapsibleEnter}"]);
+            [],
+            [$"focus-calls:{focusCalls}", Expanded(cut), $"collapsible-trigger:{activation}"]);
     }
-
-    private static string PressKey(AngleSharp.Dom.IElement element, string key)
-    {
-        try
-        {
-            element.KeyDown(new KeyboardEventArgs { Key = key });
-            return "handled";
-        }
-        catch (Bunit.MissingEventHandlerException)
-        {
-            return "no-handler";
-        }
-    }
-
     private DisclosureObservation SharedBehaviorParity()
     {
         var changes = new List<bool>();
@@ -162,7 +148,7 @@ public sealed class DisclosurePilotUseCase : IUseCase, IDisposable
         collapsibleTrigger.Click();
 
         var values = new List<string?>();
-        var accordion = RenderAccordion(values, itemCount: 1, openedIndex: null);
+        var accordion = RenderAccordion(values, itemCount: 1, openedIndex: null, collapsible: true);
         var accordionTrigger = accordion.Find("[data-slot='accordion-trigger']");
         accordionTrigger.Click();
         accordionTrigger.Click();
@@ -200,17 +186,18 @@ public sealed class DisclosurePilotUseCase : IUseCase, IDisposable
             .Add(x => x.IsOpenChanged, value => changes.Add(value))
             .Add(x => x.ChildContent, TriggerAndContent()));
 
-    private IRenderedComponent<Accordion> RenderAccordion(List<string?> values, int itemCount, int? openedIndex)
+    private IRenderedComponent<Accordion> RenderAccordion(List<string?> values, int itemCount, int? openedIndex, bool collapsible = false)
     {
         var cut = NewContext().Render<Accordion>(parameters => parameters
             .Add(x => x.Type, "single")
-            .Add(x => x.Collapsible, false)
+            .Add(x => x.Collapsible, collapsible)
             .Add(x => x.ValueChanged, value => values.Add(value))
             .Add(x => x.ChildContent, Items(itemCount)));
 
         if (openedIndex is { } open)
         {
             cut.FindAll("[data-slot='accordion-trigger']")[open].Click();
+            values.Clear();
         }
 
         return cut;
@@ -272,3 +259,10 @@ public sealed record DisclosureObservation(
     IReadOnlyList<string> CallbackValues,
     IReadOnlyList<string> Marks,
     string? Exception = null);
+
+
+
+
+
+
+

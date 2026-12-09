@@ -2,6 +2,8 @@
 @inherits TinyComponentBase
 
 <div data-slot="collapsible-content"
+     id="@(Parent?.ContentId)"
+     aria-hidden="@(Parent?.IsOpen == true ? "false" : "true")"
      class="@GetClass() grid transition-all duration-300 ease-in-out @(Parent?.IsOpen == true ? "grid-rows-[1fr]" : "grid-rows-[0fr]")"
      @attributes="AdditionalAttributes">
     <div class="min-h-0 overflow-hidden">

@@ -1,8 +1,12 @@
 @namespace LowlandTech.Components
 @inherits TinyComponentBase
+@using LowlandTech.Components.Core.Interaction
+@using LowlandTech.Components.Interaction
+@using LowlandTech.Components.Interaction.Disclosure
 
 <CascadingValue Value="this">
     <div data-slot="collapsible"
+         data-state="@(IsOpen ? "open" : "closed")"
          class="@GetClass()"
          @attributes="AdditionalAttributes">
         @ChildContent
@@ -10,6 +14,11 @@
 </CascadingValue>
 
 @code {
+    internal const string ContentKey = "content";
+
+    private readonly DisclosureBehavior behavior = new();
+    private DisclosureState state = DisclosureState.Closed(collapsible: true);
+
     /// <summary>
     /// Whether the collapsible is open.
     /// </summary>
@@ -21,11 +30,35 @@
     [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
 
     /// <summary>
-    /// Toggles the collapsible state.
+    /// The stable id of the content region this collapsible's trigger controls.
     /// </summary>
-    internal async Task Toggle()
+    internal string ContentId { get; } = $"collapsible-content-{Guid.NewGuid():n}";
+
+    protected override void OnParametersSet()
     {
-        IsOpen = !IsOpen;
+        // A host-supplied IsOpen is authoritative; the shared behavior owns the rules.
+        if (IsOpen != state.IsOpen(ContentKey))
+        {
+            state = IsOpen
+                ? state with { OpenItems = [ContentKey] }
+                : state with { OpenItems = [] };
+        }
+    }
+
+    /// <summary>
+    /// Toggles the disclosure through the shared behavior and reports the new value once.
+    /// </summary>
+    internal async Task ToggleAsync()
+    {
+        var outcome = behavior.Reduce(state with { Collapsible = true }, new DisclosureToggleEvent(ContentKey));
+
+        if (!outcome.HasTransitioned)
+        {
+            return;
+        }
+
+        state = outcome.State;
+        IsOpen = state.IsOpen(ContentKey);
         await IsOpenChanged.InvokeAsync(IsOpen);
         StateHasChanged();
     }
@@ -36,3 +69,5 @@
         return string.IsNullOrEmpty(Class) ? baseClass : $"{baseClass} {Class}";
     }
 }
+
+

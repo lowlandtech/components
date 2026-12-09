@@ -6,6 +6,16 @@ public partial class AccordionTrigger : TinyComponentBase
 {
     [CascadingParameter] public AccordionItemContext? ItemContext { get; set; }
 
+    private ElementReference _element;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender && ItemContext?.Item is { } item)
+        {
+            // The item owns the focus target so roving focus never depends on the DOM from a behavior.
+            item.TriggerElement = _element;
+        }
+    }
     private void OnClick()
     {
         if (ItemContext is { Disabled: false, Value: not null })
@@ -84,3 +94,4 @@ public partial class AccordionTrigger : TinyComponentBase
             accordion.FocusItem(last);
     }
 }
+

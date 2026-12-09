@@ -1,5 +1,6 @@
 @namespace LowlandTech.Components
 @inherits TinyComponentBase
+@using Microsoft.AspNetCore.Components.Web
 
 <CascadingValue Value="_itemContext" IsFixed="true">
     <div data-slot="accordion-item"
@@ -47,10 +48,13 @@
         return string.IsNullOrEmpty(Class) ? baseClass : $"{baseClass} {Class}";
     }
 
+    /// <summary>Moves focus to this item's trigger when the trigger has rendered.</summary>
     internal void FocusTrigger()
     {
-        // Focus will be handled via JS interop when needed
-        // For now, we store the element reference for potential use
+        if (TriggerElement is { } trigger)
+        {
+            _ = trigger.FocusAsync();
+        }
     }
 
     public void Dispose()
@@ -58,3 +62,7 @@
         ParentAccordion?.UnregisterItem(this);
     }
 }
+
+
+
+

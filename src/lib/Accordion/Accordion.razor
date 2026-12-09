@@ -1,13 +1,15 @@
 @namespace LowlandTech.Components
 @inherits TinyComponentBase
 
-<CascadingValue Value="State">
-    <div data-slot="accordion"
-         data-type="@Type"
-         class="@GetClass()"
-         @attributes="AdditionalAttributes">
-        @ChildContent
-    </div>
+<CascadingValue Value="this" IsFixed="true">
+    <CascadingValue Value="State">
+        <div data-slot="accordion"
+             data-type="@Type"
+             class="@GetClass()"
+             @attributes="AdditionalAttributes">
+            @ChildContent
+        </div>
+    </CascadingValue>
 </CascadingValue>
 
 @code {
