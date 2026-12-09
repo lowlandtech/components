@@ -1,3 +1,4 @@
+using LowlandTech.Components.Core.Interaction;
 using LowlandTech.Components.Tests.Refinement;
 using LowlandTech.Components.Tests.CPKG0026.InteractionKernel.US01.Transitions.UseCases;
 
@@ -14,19 +15,16 @@ namespace LowlandTech.Components.Tests.CPKG0026.InteractionKernel.US01.Transitio
 public sealed class SC01_InteractionTransitions(ScenarioFixture<TypedTransitionUseCase> fixture)
     : UseCaseScenario<TypedTransitionUseCase>(fixture)
 {
-    private const string SeamMissing =
-        "TODO: the production kernel LowlandTech.Components.Core.Interaction is not implemented; the retained DisclosureBehaviorFixture still mirrors the contract locally";
-
     protected override Task GivenAsync() => UseCase.ArrangeAsync();
 
     protected override Task WhenAsync() => UseCase.InvokeAsync();
 
-    [Fact(Skip = SeamMissing, DisplayName = "UAC01: the same state and event reduce to the same outcome")]
+    [Fact(DisplayName = "UAC01: the same state and event reduce to the same outcome")]
     [Trait(Spec.UAC, "01")]
     public void UAC01_ReductionIsDeterministic()
         => Result.ReductionIsDeterministic.ShouldBeTrue();
 
-    [Fact(Skip = SeamMissing, DisplayName = "UAC02: a transition records its focus, announcement and callback effects in order")]
+    [Fact(DisplayName = "UAC02: a transition records its focus, announcement and callback effects in order")]
     [Trait(Spec.UAC, "02")]
     public void UAC02_EffectsAreRecordedInOrder()
         => Result.Observation("02").Effects.ShouldBe(
@@ -36,7 +34,7 @@ public sealed class SC01_InteractionTransitions(ScenarioFixture<TypedTransitionU
             "callback:IsOpenChanged:true",
         ]);
 
-    [Fact(Skip = SeamMissing, DisplayName = "UAC03: a forbidden transition is refused with a stable code and no effects")]
+    [Fact(DisplayName = "UAC03: a forbidden transition is refused with a stable code and no effects")]
     [Trait(Spec.UAC, "03")]
     public void UAC03_RefusalKeepsState()
     {
@@ -45,7 +43,7 @@ public sealed class SC01_InteractionTransitions(ScenarioFixture<TypedTransitionU
         Result.Observation("03").State.IsOpen.ShouldBeTrue();
     }
 
-    [Fact(Skip = SeamMissing, DisplayName = "UAC04: an unpublished event is invalid and leaves the state alone")]
+    [Fact(DisplayName = "UAC04: an unpublished event is invalid and leaves the state alone")]
     [Trait(Spec.UAC, "04")]
     public void UAC04_UnknownEventIsInvalid()
     {
@@ -54,21 +52,21 @@ public sealed class SC01_InteractionTransitions(ScenarioFixture<TypedTransitionU
         Result.Observation("04").State.IsOpen.ShouldBeFalse();
     }
 
-    [Fact(Skip = SeamMissing, DisplayName = "UAC05: a failing behavior surfaces its exception instead of swallowing it")]
+    [Fact(DisplayName = "UAC05: a failing behavior surfaces its exception instead of swallowing it")]
     [Trait(Spec.UAC, "05")]
     public void UAC05_BehaviorExceptionPropagates()
         => Result.Observation("05").Exception.ShouldBe("disclosure behavior failed");
 
-    [Fact(Skip = SeamMissing, DisplayName = "UAC06: the supplied state decides the direction, not a remembered one")]
+    [Fact(DisplayName = "UAC06: the supplied state decides the direction, not a remembered one")]
     [Trait(Spec.UAC, "06")]
     public void UAC06_HostStateIsAuthoritative()
     {
         Result.Observation("06").Status.ShouldBe(InteractionStatus.Transitioned);
         Result.Observation("06").State.IsOpen.ShouldBeFalse();
-        Result.Observation("06").Effects.ShouldBeEmpty();
+        Result.Observation("06").Effects.ShouldBe(["callback:IsOpenChanged:false"]);
     }
 
-    [Fact(Skip = SeamMissing, DisplayName = "UAC07: the interaction contract stays free of Blazor and HTTP")]
+    [Fact(DisplayName = "UAC07: the interaction contract stays free of Blazor and HTTP")]
     [Trait(Spec.UAC, "07")]
     public void UAC07_ContractStaysFrameworkNeutral()
     {
@@ -76,3 +74,6 @@ public sealed class SC01_InteractionTransitions(ScenarioFixture<TypedTransitionU
         Result.Boundary.Namespace.ShouldBe(TypedTransitionUseCase.ExpectedContractNamespace);
     }
 }
+
+
+

@@ -1,110 +1,86 @@
+using LowlandTech.Components.Core.Interaction;
+
 namespace LowlandTech.Components.Tests.CPKG0026.InteractionKernel.US01.Transitions.UseCases;
 
 /// <summary>
-/// The test-side disclosure behavior fixture for CPKG0026. It is <b>retained</b> after delivery:
-/// the scenario keeps using it as the fixture behavior over the production kernel.
+/// The test-side disclosure behavior used by CPKG0026. It is a fixture over the production
+/// <see cref="IInteractionBehavior{TState}"/> contract: the state, the typed events and the behavior
+/// live in the test project because a disclosure is one example of the generic kernel, not kernel code.
 /// </summary>
-/// <remarks>
-/// Today the production kernel does not exist, so this file also carries a mirror of the intended
-/// contract (<see cref="DisclosureState"/>, <see cref="DisclosureEvent"/>, <see cref="InteractionOutcome"/>,
-/// <see cref="InteractionStatus"/>, the effects and the diagnostic) and the behavior reduces through
-/// them. At implementation the mirrored contract types are deleted and replaced by
-/// <c>LowlandTech.Components.Core.Interaction</c>; <see cref="DisclosureBehaviorFixture"/> then
-/// implements the production <c>IInteractionBehavior&lt;DisclosureState&gt;</c> and stays in the
-/// scenario as the fixture. Only disposable probe scaffolding is deleted.
-/// </remarks>
 public sealed record DisclosureState(bool IsOpen, bool Collapsible = true);
 
-public abstract record DisclosureEvent(string Name)
+/// <summary>The user event that opens or closes a disclosure.</summary>
+public sealed record DisclosureToggle : InteractionEvent
 {
-    public sealed record Toggle() : DisclosureEvent("disclosure.toggle");
-
-    public sealed record Collapse() : DisclosureEvent("disclosure.collapse");
-
-    public sealed record Unknown() : DisclosureEvent("disclosure.unpublished");
+    /// <summary>Creates the toggle event.</summary>
+    public DisclosureToggle()
+        : base("disclosure.toggle")
+    {
+    }
 }
 
-public enum InteractionStatus
+/// <summary>The event that asks a disclosure to close.</summary>
+public sealed record DisclosureCollapse : InteractionEvent
 {
-    Transitioned,
-    Refused,
-    Invalid,
+    /// <summary>Creates the collapse event.</summary>
+    public DisclosureCollapse()
+        : base("disclosure.collapse")
+    {
+    }
 }
 
-public abstract record DisclosureEffect;
-
-public sealed record FocusEffect(string Target) : DisclosureEffect;
-
-public sealed record AnnounceEffect(string Text, bool Polite) : DisclosureEffect;
-
-public sealed record CallbackEffect(string Name, bool Value) : DisclosureEffect;
-
-public sealed record InteractionDiagnostic(string Code);
-
-public sealed record InteractionOutcome(
-    InteractionStatus Status,
-    DisclosureState State,
-    IReadOnlyList<DisclosureEffect> Effects,
-    InteractionDiagnostic? Diagnostic = null);
-
-public interface IDisclosureBehavior
+/// <summary>An event no disclosure behavior dispatches.</summary>
+public sealed record DisclosureUnpublished : InteractionEvent
 {
-    InteractionOutcome Reduce(DisclosureState state, DisclosureEvent @event);
+    /// <summary>Creates the unpublished event.</summary>
+    public DisclosureUnpublished()
+        : base("disclosure.unpublished")
+    {
+    }
 }
 
 /// <summary>
-/// The temporary reference behavior. The single/multiple and collapsible rules are
-/// the ones CPKG0028 must share; nothing here is product code.
+/// Reference behavior for the fixture: single-item disclosure rules with focus, announcement and
+/// callback effects.
 /// </summary>
-public sealed class DisclosureBehaviorFixture : IDisclosureBehavior
+public sealed class DisclosureBehaviorFixture : IInteractionBehavior<DisclosureState>
 {
-    public InteractionOutcome Reduce(DisclosureState state, DisclosureEvent @event)
+    /// <inheritdoc />
+    public InteractionOutcome<DisclosureState> Reduce(DisclosureState state, InteractionEvent @event)
     {
         switch (@event)
         {
-            case DisclosureEvent.Toggle when IsCollapsibleGroup(state) is false && state.IsOpen:
-                return new InteractionOutcome(
-                    InteractionStatus.Refused,
-                    state,
-                    [],
-                    new InteractionDiagnostic("interaction.event.refused"));
+            case DisclosureToggle when !state.Collapsible && state.IsOpen:
+            case DisclosureCollapse when !state.Collapsible && state.IsOpen:
+                return InteractionOutcome<DisclosureState>.Refused(state, InteractionDiagnostic.RefusedCode);
 
-            case DisclosureEvent.Toggle:
-                return new InteractionOutcome(
-                    InteractionStatus.Transitioned,
-                    state with { IsOpen = !state.IsOpen },
-                    state.IsOpen
-                        ? []
-                        : [new FocusEffect("disclosure-content"), new AnnounceEffect("Expanded", Polite: true), new CallbackEffect("IsOpenChanged", true)]);
+            case DisclosureToggle when !state.IsOpen:
+                return InteractionOutcome<DisclosureState>.Transitioned(
+                    state with { IsOpen = true },
+                    new FocusEffect("disclosure-content"),
+                    new AnnounceEffect("Expanded"),
+                    new CallbackEffect("IsOpenChanged", true));
 
-            case DisclosureEvent.Collapse when IsCollapsibleGroup(state) is false && state.IsOpen:
-                return new InteractionOutcome(
-                    InteractionStatus.Refused,
-                    state,
-                    [],
-                    new InteractionDiagnostic("interaction.event.refused"));
-
-            case DisclosureEvent.Collapse:
-                return new InteractionOutcome(
-                    InteractionStatus.Transitioned,
+            case DisclosureToggle:
+                return InteractionOutcome<DisclosureState>.Transitioned(
                     state with { IsOpen = false },
-                    [new CallbackEffect("IsOpenChanged", false)]);
+                    new CallbackEffect("IsOpenChanged", false));
+
+            case DisclosureCollapse:
+                return InteractionOutcome<DisclosureState>.Transitioned(
+                    state with { IsOpen = false },
+                    new CallbackEffect("IsOpenChanged", false));
 
             default:
-                return new InteractionOutcome(
-                    InteractionStatus.Invalid,
-                    state,
-                    [],
-                    new InteractionDiagnostic("interaction.event.unknown"));
+                return InteractionOutcome<DisclosureState>.Invalid(state, InteractionDiagnostic.UnknownEventCode);
         }
     }
-
-    private static bool IsCollapsibleGroup(DisclosureState state) => state.Collapsible;
 }
 
-/// <summary>A behavior that fails, used for the Red exception case.</summary>
-public sealed class ThrowingDisclosureBehavior : IDisclosureBehavior
+/// <summary>A behavior that fails, used for the exception case.</summary>
+public sealed class ThrowingDisclosureBehavior : IInteractionBehavior<DisclosureState>
 {
-    public InteractionOutcome Reduce(DisclosureState state, DisclosureEvent @event)
+    /// <inheritdoc />
+    public InteractionOutcome<DisclosureState> Reduce(DisclosureState state, InteractionEvent @event)
         => throw new InvalidOperationException("disclosure behavior failed");
 }
