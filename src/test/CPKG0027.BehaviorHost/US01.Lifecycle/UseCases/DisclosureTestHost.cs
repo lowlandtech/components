@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Components.Rendering;
 
-namespace LowlandTech.Components.Tests.SPEC1087.BehaviorHost.US01.Lifecycle.UseCases;
+namespace LowlandTech.Components.Tests.CPKG0027.BehaviorHost.US01.Lifecycle.UseCases;
 
 /// <summary>
 /// The derived test host for CPKG0027: a small component that exercises the generic Blazor adapter

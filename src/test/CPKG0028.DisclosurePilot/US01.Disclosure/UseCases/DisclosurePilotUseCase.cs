@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Components.Rendering;
 
 using IUseCase = LowlandTech.Components.Tests.Refinement.IUseCase;
 
-namespace LowlandTech.Components.Tests.SPEC1088.DisclosurePilot.US01.Disclosure.UseCases;
+namespace LowlandTech.Components.Tests.CPKG0028.DisclosurePilot.US01.Disclosure.UseCases;
 
 /// <summary>
 /// Test-side use case for CPKG0028-US01-SC01. It drives the <b>real</b> Collapsible and Accordion

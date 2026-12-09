@@ -1,4 +1,4 @@
-namespace LowlandTech.Components.Tests.SPEC1086.InteractionKernel.US01.Transitions.UseCases;
+namespace LowlandTech.Components.Tests.CPKG0026.InteractionKernel.US01.Transitions.UseCases;
 
 /// <summary>
 /// The test-side disclosure behavior fixture for CPKG0026. It is <b>retained</b> after delivery:

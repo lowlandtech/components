@@ -2,7 +2,7 @@ using LowlandTech.Components.Tests.Refinement;
 
 using IUseCase = LowlandTech.Components.Tests.Refinement.IUseCase;
 
-namespace LowlandTech.Components.Tests.SPEC1086.InteractionKernel.US01.Transitions.UseCases;
+namespace LowlandTech.Components.Tests.CPKG0026.InteractionKernel.US01.Transitions.UseCases;
 
 /// <summary>
 /// Test-side use case for CPKG0026-US01-SC01. It performs one arrangement and one

@@ -1,13 +1,13 @@
 using LowlandTech.Components.Tests.Refinement;
-using LowlandTech.Components.Tests.SPEC1088.DisclosurePilot.US01.Disclosure.UseCases;
+using LowlandTech.Components.Tests.CPKG0028.DisclosurePilot.US01.Disclosure.UseCases;
 
-namespace LowlandTech.Components.Tests.SPEC1088.DisclosurePilot.US01.Disclosure;
+namespace LowlandTech.Components.Tests.CPKG0028.DisclosurePilot.US01.Disclosure;
 
 /// <summary>
 /// CPKG0028-US01-SC01. One Given and one When run once, then one Fact per acceptance
 /// criterion asserts a captured observation of the real Collapsible and Accordion components.
 /// </summary>
-[Trait(Spec.SPEC, "1088")]
+[Trait(Spec.SPEC, "CPKG0028")]
 [Trait(Spec.US, "01")]
 [Trait(Spec.SC, "01")]
 [UserStory("01", "Collapsible and Accordion share one disclosure behavior without losing their accessible markup")]

@@ -1,13 +1,13 @@
 using LowlandTech.Components.Tests.Refinement;
-using LowlandTech.Components.Tests.SPEC1087.BehaviorHost.US01.Lifecycle.UseCases;
+using LowlandTech.Components.Tests.CPKG0027.BehaviorHost.US01.Lifecycle.UseCases;
 
-namespace LowlandTech.Components.Tests.SPEC1087.BehaviorHost.US01.Lifecycle;
+namespace LowlandTech.Components.Tests.CPKG0027.BehaviorHost.US01.Lifecycle;
 
 /// <summary>
 /// CPKG0027-US01-SC01. One Given and one When run once, then one Fact per acceptance
 /// criterion asserts a captured observation of the adapter lifecycle.
 /// </summary>
-[Trait(Spec.SPEC, "1087")]
+[Trait(Spec.SPEC, "CPKG0027")]
 [Trait(Spec.US, "01")]
 [Trait(Spec.SC, "01")]
 [UserStory("01", "A Blazor adapter drives a typed behavior through its lifecycle and routes its effects")]

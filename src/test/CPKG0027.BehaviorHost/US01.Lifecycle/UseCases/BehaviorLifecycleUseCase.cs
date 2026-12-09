@@ -2,7 +2,7 @@ using LowlandTech.Components.Tests.Refinement;
 
 using IUseCase = LowlandTech.Components.Tests.Refinement.IUseCase;
 
-namespace LowlandTech.Components.Tests.SPEC1087.BehaviorHost.US01.Lifecycle.UseCases;
+namespace LowlandTech.Components.Tests.CPKG0027.BehaviorHost.US01.Lifecycle.UseCases;
 
 /// <summary>
 /// Test-side use case for CPKG0027-US01-SC01. It drives <see cref="DisclosureTestHost"/> — a

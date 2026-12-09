@@ -1,13 +1,13 @@
 using LowlandTech.Components.Tests.Refinement;
-using LowlandTech.Components.Tests.SPEC1086.InteractionKernel.US01.Transitions.UseCases;
+using LowlandTech.Components.Tests.CPKG0026.InteractionKernel.US01.Transitions.UseCases;
 
-namespace LowlandTech.Components.Tests.SPEC1086.InteractionKernel.US01.Transitions;
+namespace LowlandTech.Components.Tests.CPKG0026.InteractionKernel.US01.Transitions;
 
 /// <summary>
 /// CPKG0026-US01-SC01. One Given and one When run once, then one Fact per acceptance
 /// criterion asserts a captured observation of the typed transition.
 /// </summary>
-[Trait(Spec.SPEC, "1086")]
+[Trait(Spec.SPEC, "CPKG0026")]
 [Trait(Spec.US, "01")]
 [Trait(Spec.SC, "01")]
 [UserStory("01", "A typed behavior reduces state and event into a next state, effects, refusal or diagnostic")]
