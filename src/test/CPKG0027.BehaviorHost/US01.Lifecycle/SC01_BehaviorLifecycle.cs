@@ -14,14 +14,11 @@ namespace LowlandTech.Components.Tests.CPKG0027.BehaviorHost.US01.Lifecycle;
 public sealed class SC01_BehaviorLifecycle(ScenarioFixture<BehaviorLifecycleUseCase> fixture)
     : UseCaseScenario<BehaviorLifecycleUseCase>(fixture)
 {
-    private const string SeamMissing =
-        "TODO: src/lib/Interaction has no InteractionComponentBase<TState> or IInteractionEffectRunner; the retained DisclosureTestHost still stands in for the missing adapter";
-
     protected override Task GivenAsync() => UseCase.ArrangeAsync();
 
     protected override Task WhenAsync() => UseCase.InvokeAsync();
 
-    [Fact(Skip = SeamMissing, DisplayName = "UAC01: the first render reflects the behavior default without a transition")]
+    [Fact(DisplayName = "UAC01: the first render reflects the behavior default without a transition")]
     [Trait(Spec.UAC, "01")]
     public void UAC01_InitialRenderUsesBehaviorDefault()
     {
@@ -29,7 +26,7 @@ public sealed class SC01_BehaviorLifecycle(ScenarioFixture<BehaviorLifecycleUseC
         Result.Observation("01").ReduceCalls.ShouldBe(0);
     }
 
-    [Fact(Skip = SeamMissing, DisplayName = "UAC02: one dispatched event re-renders and reports the next state once")]
+    [Fact(DisplayName = "UAC02: one dispatched event re-renders and reports the next state once")]
     [Trait(Spec.UAC, "02")]
     public void UAC02_DispatchRendersAndNotifiesOnce()
     {
@@ -38,7 +35,7 @@ public sealed class SC01_BehaviorLifecycle(ScenarioFixture<BehaviorLifecycleUseC
         Result.Observation("02").ChangeCount.ShouldBe(1);
     }
 
-    [Fact(Skip = SeamMissing, DisplayName = "UAC03: effects reach the injected runner in order and the adapter stays generic")]
+    [Fact(DisplayName = "UAC03: effects reach the injected runner in order and the adapter stays generic")]
     [Trait(Spec.UAC, "03")]
     public void UAC03_EffectsRouteToRunner()
         => Result.Observation("03").RunnerCalls.ShouldBe(
@@ -48,7 +45,7 @@ public sealed class SC01_BehaviorLifecycle(ScenarioFixture<BehaviorLifecycleUseC
             "callback:IsOpenChanged",
         ]);
 
-    [Fact(Skip = SeamMissing, DisplayName = "UAC04: a controlled state change enters as an event and never overwrites the host")]
+    [Fact(DisplayName = "UAC04: a controlled state change enters as an event and never overwrites the host")]
     [Trait(Spec.UAC, "04")]
     public void UAC04_ControlledStateSyncsAsEvent()
     {
@@ -57,7 +54,7 @@ public sealed class SC01_BehaviorLifecycle(ScenarioFixture<BehaviorLifecycleUseC
         Result.Observation("04").DataState.ShouldBe("open");
     }
 
-    [Fact(Skip = SeamMissing, DisplayName = "UAC05: disposal cancels the pending effect and blocks its completion")]
+    [Fact(DisplayName = "UAC05: disposal cancels the pending effect and blocks its completion")]
     [Trait(Spec.UAC, "05")]
     public void UAC05_DisposalCancelsAndSilencesCompletion()
     {
@@ -65,7 +62,7 @@ public sealed class SC01_BehaviorLifecycle(ScenarioFixture<BehaviorLifecycleUseC
         Result.Observation("05").ChangeCount.ShouldBe(1);
     }
 
-    [Fact(Skip = SeamMissing, DisplayName = "UAC06: a completion for a superseded correlation id is refused as stale")]
+    [Fact(DisplayName = "UAC06: a completion for a superseded correlation id is refused as stale")]
     [Trait(Spec.UAC, "06")]
     public void UAC06_StaleCompletionIsRefused()
     {
@@ -73,7 +70,7 @@ public sealed class SC01_BehaviorLifecycle(ScenarioFixture<BehaviorLifecycleUseC
         Result.Observation("06").ChangeCount.ShouldBe(1);
     }
 
-    [Fact(Skip = SeamMissing, DisplayName = "UAC07: a runner failure is reported and never escapes the renderer")]
+    [Fact(DisplayName = "UAC07: a runner failure is reported and never escapes the renderer")]
     [Trait(Spec.UAC, "07")]
     public void UAC07_RunnerFailureIsReported()
     {
@@ -81,3 +78,4 @@ public sealed class SC01_BehaviorLifecycle(ScenarioFixture<BehaviorLifecycleUseC
         Result.Observation("07").DataState.ShouldBe("open");
     }
 }
+
