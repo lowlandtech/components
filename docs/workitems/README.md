@@ -25,6 +25,7 @@
 | M23 | Documents and transitions render from data | Behavior/Consumer |
 | M24 | Document view | Behavior/Consumer |
 | M25 | Action trigger | Behavior/Consumer |
+| M26 | C# transition-driven interaction model (proposed) | Proposal/Refinement |
 
 | Work | Scope | Title | Priority | Lane | Depends on | Status | Refined | Issue |
 |---|---|---|---|---|---|---|---|---|
@@ -62,3 +63,6 @@
 | M24-001 | CPKG0023-US01-SC01 | [A document renders from its definition](done/CPKG0023.US01.SC01.document-view.md) | P1 | components | CPKG0019-US01-SC01, CPKG0020-US01-SC01, CPKG0021-US01-SC01 | done | true | [#47](https://github.com/lowlandtech/components/issues/47) |
 | M25-001 | CPKG0024-US01-SC01 | [A declared action runs and its result lands on the document](done/CPKG0024.US01.SC01.transition-trigger.md) | P1 | components | CPKG0023-US01-SC01, CPKG0021-US01-SC01 | done | true | [#48](https://github.com/lowlandtech/components/issues/48) |
 | M25-002 | CPKG0025-US01-SC01 | [The document and its trigger are proven in a browser](done/CPKG0025.US01.SC01.document-and-trigger-browser.md) | P2 | components | CPKG0024-US01-SC01 | done | true | [#49](https://github.com/lowlandtech/components/issues/49) |
+| M26-001 | CPKG0026-US01-SC01 | [Define typed C# interaction behavior transitions](todo/CPKG0026.US01.SC01.typed-interaction-transitions.proposal.md) | P1 | components | None | proposal | false | [#50](https://github.com/lowlandtech/components/issues/50) |
+| M26-002 | CPKG0027-US01-SC01 | [Adapt interaction behaviors to Blazor lifecycle](todo/CPKG0027.US01.SC01.blazor-behavior-adapter.proposal.md) | P1 | components | CPKG0026-US01-SC01 | proposal | false | [#51](https://github.com/lowlandtech/components/issues/51) |
+| M26-003 | CPKG0028-US01-SC01 | [Pilot shared transitions in disclosure components](todo/CPKG0028.US01.SC01.disclosure-behavior-pilot.proposal.md) | P1 | components | CPKG0027-US01-SC01 | proposal | false | [#52](https://github.com/lowlandtech/components/issues/52) |
