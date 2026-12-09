@@ -5,15 +5,16 @@ using IUseCase = LowlandTech.Components.Tests.Refinement.IUseCase;
 namespace LowlandTech.Components.Tests.SPEC1087.BehaviorHost.US01.Lifecycle.UseCases;
 
 /// <summary>
-/// Test-side use case for CPKG0027-US01-SC01. It drives <see cref="DummyDisclosureHost"/> — a
+/// Test-side use case for CPKG0027-US01-SC01. It drives <see cref="DisclosureTestHost"/> — a
 /// TEMPORARY stand-in for the production adapter — through render, dispatch, controlled sync,
 /// disposal and effect-failure paths, and captures one typed observation per acceptance criterion.
 /// </summary>
 /// <remarks>
 /// The adapter is the local behavior layer only: it never starts an application transition. A host
 /// callback effect is where an application action may be started by the host through the existing
-/// CPKG0023-0025 seam. Implementation deletes the dummy and renders
-/// <c>InteractionComponentBase&lt;TState&gt;</c> in its place; observations keep their shape.
+/// CPKG0023-0025 seam. <see cref="DisclosureTestHost"/> is the retained derived test host; at
+/// implementation it derives from <c>InteractionComponentBase&lt;TState&gt;</c> and the probes and
+/// observations here stay unchanged for post-delivery verification.
 /// </remarks>
 public sealed class BehaviorLifecycleUseCase : IUseCase, IDisposable
 {
@@ -53,14 +54,14 @@ public sealed class BehaviorLifecycleUseCase : IUseCase, IDisposable
 
     private LifecycleObservation InitialRender()
     {
-        var cut = NewContext().Render<DummyDisclosureHost>();
+        var cut = NewContext().Render<DisclosureTestHost>();
         return Capture("01", cut, [], []);
     }
 
     private LifecycleObservation Dispatch()
     {
         var changes = new List<bool>();
-        var cut = NewContext().Render<DummyDisclosureHost>(parameters => parameters
+        var cut = NewContext().Render<DisclosureTestHost>(parameters => parameters
             .Add(host => host.StateChanged, value => changes.Add(value)));
 
         cut.Find("[data-slot='disclosure-trigger']").Click();
@@ -71,7 +72,7 @@ public sealed class BehaviorLifecycleUseCase : IUseCase, IDisposable
     private LifecycleObservation EffectRouting()
     {
         var calls = new List<string>();
-        var cut = NewContext().Render<DummyDisclosureHost>(parameters => parameters
+        var cut = NewContext().Render<DisclosureTestHost>(parameters => parameters
             .Add(host => host.Runner, (effect, _) =>
             {
                 calls.Add($"{effect.Kind}:{effect.Target}");
@@ -86,7 +87,7 @@ public sealed class BehaviorLifecycleUseCase : IUseCase, IDisposable
     private LifecycleObservation ControlledSync()
     {
         var changes = new List<bool>();
-        var cut = NewContext().Render<DummyDisclosureHost>(parameters => parameters
+        var cut = NewContext().Render<DisclosureTestHost>(parameters => parameters
             .Add(host => host.State, true)
             .Add(host => host.StateChanged, value => changes.Add(value)));
 
@@ -100,7 +101,7 @@ public sealed class BehaviorLifecycleUseCase : IUseCase, IDisposable
         CancellationToken observed = default;
 
         var changes = new List<bool>();
-        var cut = NewContext().Render<DummyDisclosureHost>(parameters => parameters
+        var cut = NewContext().Render<DisclosureTestHost>(parameters => parameters
             .Add(host => host.StateChanged, value => changes.Add(value))
             .Add(host => host.Runner, async (_, token) =>
             {
@@ -137,7 +138,7 @@ public sealed class BehaviorLifecycleUseCase : IUseCase, IDisposable
     private LifecycleObservation StaleCompletion()
     {
         var diagnostics = new List<string>();
-        var cut = NewContext().Render<DummyDisclosureHost>(parameters => parameters
+        var cut = NewContext().Render<DisclosureTestHost>(parameters => parameters
             .Add(host => host.OnDiagnostic, diagnostics.Add));
 
         cut.Find("[data-slot='disclosure-trigger']").Click();
@@ -150,7 +151,7 @@ public sealed class BehaviorLifecycleUseCase : IUseCase, IDisposable
     private LifecycleObservation RunnerFailure()
     {
         var diagnostics = new List<string>();
-        var cut = NewContext().Render<DummyDisclosureHost>(parameters => parameters
+        var cut = NewContext().Render<DisclosureTestHost>(parameters => parameters
             .Add(host => host.OnDiagnostic, diagnostics.Add)
             .Add(host => host.Runner, (effect, _) => effect.Kind == "focus"
                 ? Task.FromException(new InvalidOperationException("focus runner failed"))
@@ -163,7 +164,7 @@ public sealed class BehaviorLifecycleUseCase : IUseCase, IDisposable
 
     private static LifecycleObservation Capture(
         string uac,
-        IRenderedComponent<DummyDisclosureHost> cut,
+        IRenderedComponent<DisclosureTestHost> cut,
         IReadOnlyList<string> runnerCalls,
         IReadOnlyList<bool> changes,
         IReadOnlyList<string>? diagnostics = null,

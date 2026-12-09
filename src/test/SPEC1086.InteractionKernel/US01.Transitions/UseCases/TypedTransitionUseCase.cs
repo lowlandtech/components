@@ -10,11 +10,11 @@ namespace LowlandTech.Components.Tests.SPEC1086.InteractionKernel.US01.Transitio
 /// scenario asserts.
 /// </summary>
 /// <remarks>
-/// The behavior under test is <see cref="DisclosureKernelDummy"/>, a TEMPORARY stand-in for
-/// <c>LowlandTech.Components.Core.Interaction</c>. Implementation deletes the dummy and binds
-/// <see cref="TypedTransitionUseCase"/> to <c>IInteractionBehavior&lt;TState&gt;</c>; every captured
-/// observation keeps its shape, because the dummy mirrors the intended contract exactly
-/// (state, named event, status, ordered data-only effects, diagnostic code).
+/// The behavior under test is the retained fixture <see cref="DisclosureBehaviorFixture"/>. While the
+/// production kernel is absent the fixture carries a mirror of the intended contract; implementation
+/// deletes only those mirrored types and the fixture then implements the production
+/// <c>IInteractionBehavior&lt;DisclosureState&gt;</c>, so this use case and its observations are kept
+/// for post-delivery verification.
 /// This use case delivers the <b>local behavior layer only</b>; it never starts an application
 /// transition. The application seam stays CPKG0023-0025 (<c>ITransitionClient</c>/<c>TransitionTrigger</c>).
 /// </remarks>
@@ -22,7 +22,7 @@ public sealed class TypedTransitionUseCase : IUseCase
 {
     public const string ExpectedContractNamespace = "LowlandTech.Components.Core.Interaction";
 
-    private readonly DummyDisclosureBehavior behavior = new();
+    private readonly DisclosureBehaviorFixture behavior = new();
     private readonly ThrowingDisclosureBehavior throwing = new();
 
     public IReadOnlyList<ResultCase> ResultCases { get; private set; } = [];

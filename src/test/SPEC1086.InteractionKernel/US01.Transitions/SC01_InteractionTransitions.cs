@@ -15,7 +15,7 @@ public sealed class SC01_InteractionTransitions(ScenarioFixture<TypedTransitionU
     : UseCaseScenario<TypedTransitionUseCase>(fixture)
 {
     private const string SeamMissing =
-        "TODO: the production kernel LowlandTech.Components.Core.Interaction is not implemented; this scenario still reduces through the temporary DisclosureKernelDummy in the UseCases folder";
+        "TODO: the production kernel LowlandTech.Components.Core.Interaction is not implemented; the retained DisclosureBehaviorFixture still mirrors the contract locally";
 
     protected override Task GivenAsync() => UseCase.ArrangeAsync();
 

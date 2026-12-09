@@ -15,7 +15,7 @@ public sealed class SC01_BehaviorLifecycle(ScenarioFixture<BehaviorLifecycleUseC
     : UseCaseScenario<BehaviorLifecycleUseCase>(fixture)
 {
     private const string SeamMissing =
-        "TODO: src/lib/Interaction has no InteractionComponentBase<TState> or IInteractionEffectRunner; this scenario still renders the temporary DummyDisclosureHost in the UseCases folder";
+        "TODO: src/lib/Interaction has no InteractionComponentBase<TState> or IInteractionEffectRunner; the retained DisclosureTestHost still stands in for the missing adapter";
 
     protected override Task GivenAsync() => UseCase.ArrangeAsync();
 

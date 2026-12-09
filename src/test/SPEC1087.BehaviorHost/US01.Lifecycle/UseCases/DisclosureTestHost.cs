@@ -3,19 +3,24 @@ using Microsoft.AspNetCore.Components.Rendering;
 namespace LowlandTech.Components.Tests.SPEC1087.BehaviorHost.US01.Lifecycle.UseCases;
 
 /// <summary>
-/// TEMPORARY stand-in for the CPKG0027 adapter (<c>InteractionComponentBase&lt;TState&gt;</c> plus
-/// <c>IInteractionEffectRunner</c> in <c>src/lib/Interaction</c>). It exists only so the refinement
-/// use case can drive a real component lifecycle, render, callback, disposal and diagnostic path
-/// before the production adapter exists. Implementation deletes this file and renders the real
-/// adapter in the scenario instead.
+/// The derived test host for CPKG0027: a small component that exercises the generic Blazor adapter
+/// lifecycle (render, dispatch, effect routing, controlled sync, disposal, diagnostics). It is
+/// <b>retained</b> after delivery as the lifecycle harness.
 /// </summary>
+/// <remarks>
+/// Today the adapter does not exist, so the host stands in for it: it owns its state, dispatch
+/// correlation and cancellation source directly. At implementation it derives from
+/// <c>InteractionComponentBase&lt;DisclosureState&gt;</c> and its hand-written dispatch/effect code is
+/// replaced by the adapter; the probes, selectors and observations in the scenario stay as they are.
+/// Only disposable probe scaffolding is deleted.
+/// </remarks>
 /// <remarks>
 /// Ownership mirrors the intended adapter: the component instance owns its state field, its
 /// dispatch correlation and its cancellation source; effects leave through the injected
 /// <see cref="Runner"/>; controlled state enters as a <c>state.sync</c> event and never raises
 /// <see cref="StateChanged"/>.
 /// </remarks>
-public sealed class DummyDisclosureHost : ComponentBase, IAsyncDisposable
+public sealed class DisclosureTestHost : ComponentBase, IAsyncDisposable
 {
     private bool isOpen;
     private bool disposed;

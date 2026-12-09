@@ -1,11 +1,18 @@
 namespace LowlandTech.Components.Tests.SPEC1086.InteractionKernel.US01.Transitions.UseCases;
 
 /// <summary>
-/// TEMPORARY stand-in for <c>LowlandTech.Components.Core.Interaction</c> (CPKG0026).
-/// It exists only so the refinement use case can execute a real reduce and capture
-/// typed observations before the production kernel exists. Implementation deletes
-/// this file and points the use case at the production contracts.
+/// The test-side disclosure behavior fixture for CPKG0026. It is <b>retained</b> after delivery:
+/// the scenario keeps using it as the fixture behavior over the production kernel.
 /// </summary>
+/// <remarks>
+/// Today the production kernel does not exist, so this file also carries a mirror of the intended
+/// contract (<see cref="DisclosureState"/>, <see cref="DisclosureEvent"/>, <see cref="InteractionOutcome"/>,
+/// <see cref="InteractionStatus"/>, the effects and the diagnostic) and the behavior reduces through
+/// them. At implementation the mirrored contract types are deleted and replaced by
+/// <c>LowlandTech.Components.Core.Interaction</c>; <see cref="DisclosureBehaviorFixture"/> then
+/// implements the production <c>IInteractionBehavior&lt;DisclosureState&gt;</c> and stays in the
+/// scenario as the fixture. Only disposable probe scaffolding is deleted.
+/// </remarks>
 public sealed record DisclosureState(bool IsOpen, bool Collapsible = true);
 
 public abstract record DisclosureEvent(string Name)
@@ -49,7 +56,7 @@ public interface IDisclosureBehavior
 /// The temporary reference behavior. The single/multiple and collapsible rules are
 /// the ones CPKG0028 must share; nothing here is product code.
 /// </summary>
-public sealed class DummyDisclosureBehavior : IDisclosureBehavior
+public sealed class DisclosureBehaviorFixture : IDisclosureBehavior
 {
     public InteractionOutcome Reduce(DisclosureState state, DisclosureEvent @event)
     {
