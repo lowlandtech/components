@@ -26,18 +26,22 @@
                  class="fixed inset-0 z-0"
                  @onclick="() => Parent?.Close()"
                  @onclick:preventDefault="true"></div>
-            <div data-slot="select-content"
-                 data-state="open"
-                 data-side="@Side"
-                 class="@GetClass()"
-                 style="max-height: @MaxHeight;"
-                 @onclick:stopPropagation="true"
-                 @onclick:preventDefault="true"
-                 @attributes="AdditionalAttributes">
-                <div class="cn-select-list">
-                    @ChildContent
+            <CascadingValue Name="SelectPopover" Value="true" IsFixed="true">
+                <div data-slot="select-content"
+                     id="@Parent?.ListboxId"
+                     role="listbox"
+                     data-state="open"
+                     data-side="@Side"
+                     class="@GetClass()"
+                     style="max-height: @MaxHeight;"
+                     @onclick:stopPropagation="true"
+                     @onclick:preventDefault="true"
+                     @attributes="AdditionalAttributes">
+                    <div class="cn-select-list">
+                        @ChildContent
+                    </div>
                 </div>
-            </div>
+            </CascadingValue>
         </CascadingValue>
     };
 

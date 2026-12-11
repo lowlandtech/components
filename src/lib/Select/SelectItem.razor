@@ -15,10 +15,16 @@ else
     <div data-slot="select-item"
         data-value="@Value"
         data-disabled="@Disabled"
+        data-active="@(InPopover && Value is not null && Parent?.IsActive(Value) == true ? "true" : null)"
+        id="@(InPopover && Value is not null ? Parent?.OptionIdFor(Value) : null)"
+        role="@(InPopover ? "option" : null)"
+        aria-selected="@(InPopover ? (IsSelected ? "true" : "false") : null)"
+        tabindex="@(InPopover ? "-1" : null)"
         class="@GetClass()"
         @onclick="OnClick"
         @onclick:stopPropagation="true"
         @onclick:preventDefault="true"
+        @onmouseenter="OnMouseEnter"
         @attributes="AdditionalAttributes">
         <span class="cn-select-item-text shrink-0 whitespace-nowrap">
             @ChildContent
@@ -36,6 +42,8 @@ else
 
 @code {
     [CascadingParameter] private Select? Parent { get; set; }
+
+    [CascadingParameter(Name = "SelectPopover")] private bool InPopover { get; set; }
 
     /// <summary>
     /// The value of the select item.
@@ -62,6 +70,21 @@ else
         if (Parent is not null && !string.IsNullOrEmpty(Value))
         {
             Parent.RegisterItemText(Value, Text ?? RenderToString() ?? Value);
+
+            // The popover copy also registers listbox order so the trigger can
+            // address the active option with aria-activedescendant.
+            if (InPopover)
+            {
+                Parent.RegisterOption(Value);
+            }
+        }
+    }
+
+    private void OnMouseEnter()
+    {
+        if (InPopover && Value is not null)
+        {
+            Parent?.SetActive(Value);
         }
     }
 

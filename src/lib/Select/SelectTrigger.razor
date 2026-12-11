@@ -7,11 +7,18 @@
         data-value="@(Parent?.Value)"
         data-invalid="@(Invalid ? "true" : null)"
         type="button"
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded="@(Parent?.IsOpen == true ? "true" : "false")"
+        aria-controls="@Parent?.ListboxId"
+        aria-activedescendant="@Parent?.ActiveOptionId"
         class="@GetClass()"
         disabled="@Disabled"
         aria-invalid="@Invalid"
         @onclick="OnClick"
         @onclick:stopPropagation="true"
+        @onkeydown="OnKeyDown"
+        @onkeydown:stopPropagation="true"
         @attributes="AdditionalAttributes">
     @ChildContent
     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="cn-select-trigger-icon pointer-events-none ml-2 opacity-0 transition-opacity group-hover:opacity-100">
@@ -41,6 +48,50 @@
     {
         if (Disabled) return;
         Parent?.Toggle();
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (Disabled || Parent is null)
+        {
+            return;
+        }
+
+        switch (e.Key)
+        {
+            case "ArrowDown":
+                Parent.Open();
+                Parent.MoveActive(1);
+                break;
+            case "ArrowUp":
+                Parent.Open();
+                Parent.MoveActive(-1);
+                break;
+            case "Home":
+                if (Parent.IsOpen) Parent.SetActiveEdge(last: false);
+                break;
+            case "End":
+                if (Parent.IsOpen) Parent.SetActiveEdge(last: true);
+                break;
+            case "Enter":
+            case " ":
+                if (!Parent.IsOpen)
+                {
+                    Parent.Open();
+                }
+                else
+                {
+                    await Parent.SelectActiveAsync();
+                }
+
+                break;
+            case "Escape":
+                if (Parent.IsOpen) Parent.Close();
+                break;
+            case "Tab":
+                if (Parent.IsOpen) Parent.Close();
+                break;
+        }
     }
 
     private string GetClass()
@@ -81,3 +132,4 @@
         return string.IsNullOrEmpty(Class) ? result : $"{result} {Class}";
     }
 }
+

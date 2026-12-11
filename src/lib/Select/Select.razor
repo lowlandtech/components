@@ -45,6 +45,136 @@
 
     internal Guid PopoverId => _popoverId;
 
+    private readonly List<string> _options = [];
+    private bool _activePinned;
+
+    /// <summary>The id of the listbox the trigger controls.</summary>
+    internal string ListboxId => $"select-listbox-{_popoverId:n}";
+
+    /// <summary>The index of the active option; -1 when the select is closed or the list is empty.</summary>
+    internal int ActiveIndex { get; private set; } = -1;
+
+    /// <summary>The id of the active option, for <c>aria-activedescendant</c>.</summary>
+    internal string? ActiveOptionId => ActiveIndex >= 0 && ActiveIndex < _options.Count ? OptionId(ActiveIndex) : null;
+
+    /// <summary>The id of one option in the listbox.</summary>
+    /// <param name="index">The option index.</param>
+    internal string OptionId(int index) => $"select-option-{_popoverId:n}-{index}";
+
+    /// <summary>The id of the option that carries a value, empty when it is not in the list.</summary>
+    /// <param name="value">The option value.</param>
+    internal string OptionIdFor(string value)
+    {
+        var index = _options.IndexOf(value);
+        return index >= 0 ? OptionId(index) : string.Empty;
+    }
+
+    /// <summary>Whether one option is the active option.</summary>
+    /// <param name="value">The option value.</param>
+    internal bool IsActive(string value) => _options.IndexOf(value) == ActiveIndex;
+
+    /// <summary>Registers one option in listbox order; a repeated value keeps its first index.</summary>
+    /// <param name="value">The option value.</param>
+    /// <returns>The option index.</returns>
+    internal int RegisterOption(string value)
+    {
+        var index = _options.IndexOf(value);
+        if (index >= 0)
+        {
+            return index;
+        }
+
+        _options.Add(value);
+
+        // The first render of the open popover is where the list comes into
+        // existence; until the user moves it, the active option follows the
+        // selected value (or the first option) instead of staying unset.
+        if (IsOpen && !_activePinned)
+        {
+            var next = Math.Max(SelectedIndex(), 0);
+            if (next != ActiveIndex)
+            {
+                ActiveIndex = next;
+                InvokeAsync(StateHasChanged);
+            }
+        }
+
+        return _options.Count - 1;
+    }
+
+    /// <summary>Opens the listbox and puts the active option on the current value.</summary>
+    internal void Open()
+    {
+        if (IsOpen)
+        {
+            return;
+        }
+
+        IsOpen = true;
+        _activePinned = false;
+        ActiveIndex = SelectedIndex();
+        UpdatePopover(true);
+        StateHasChanged();
+    }
+
+    /// <summary>Moves the active option by one step, wrapping at both ends.</summary>
+    /// <param name="delta">A positive or negative step.</param>
+    internal void MoveActive(int delta)
+    {
+        if (_options.Count == 0)
+        {
+            return;
+        }
+
+        _activePinned = true;
+        var start = ActiveIndex >= 0 ? ActiveIndex : SelectedIndex();
+        ActiveIndex = start < 0
+            ? (delta > 0 ? 0 : _options.Count - 1)
+            : ((start + delta) % _options.Count + _options.Count) % _options.Count;
+        StateHasChanged();
+    }
+
+    /// <summary>Puts the active option on the first or last option.</summary>
+    /// <param name="last">Whether to use the last option.</param>
+    internal void SetActiveEdge(bool last)
+    {
+        if (_options.Count == 0)
+        {
+            return;
+        }
+
+        _activePinned = true;
+        ActiveIndex = last ? _options.Count - 1 : 0;
+        StateHasChanged();
+    }
+
+    /// <summary>Puts the active option on one value.</summary>
+    /// <param name="value">The option value.</param>
+    internal void SetActive(string value)
+    {
+        var index = _options.IndexOf(value);
+        if (index >= 0 && index != ActiveIndex)
+        {
+            _activePinned = true;
+            ActiveIndex = index;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>Selects the active option, as Enter or Space does.</summary>
+    internal async Task SelectActiveAsync()
+    {
+        if (ActiveIndex < 0 || ActiveIndex >= _options.Count)
+        {
+            return;
+        }
+
+        var value = _options[ActiveIndex];
+        await SelectItem(value, GetTextForValue(value) ?? value);
+    }
+
+    private int SelectedIndex() => Value is null ? -1 : _options.IndexOf(Value);
+
     protected override void OnInitialized()
     {
         PopoverService.Register(_popoverId);
@@ -55,6 +185,18 @@
         if (IsOpen)
         {
             UpdatePopover(true);
+        }
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        // Options register while the popover renders, so the active option is
+        // chosen once the list exists: the current value when it is present,
+        // otherwise the first option.
+        if (IsOpen && !_activePinned && _options.Count > 0 && ActiveIndex != Math.Max(SelectedIndex(), 0))
+        {
+            ActiveIndex = Math.Max(SelectedIndex(), 0);
+            StateHasChanged();
         }
     }
 
@@ -70,6 +212,7 @@
         }
 
         IsOpen = true;
+        _activePinned = false;
         UpdatePopover(true);
         StateHasChanged();
     }
@@ -80,6 +223,7 @@
     internal void Close()
     {
         IsOpen = false;
+        ActiveIndex = -1;
         UpdatePopover(false);
         StateHasChanged();
     }
@@ -150,3 +294,7 @@
         return $"{result} {DesignModeClass}".Trim();
     }
 }
+
+
+
+
