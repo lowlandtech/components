@@ -44,8 +44,19 @@
     /// </summary>
     [Parameter] public bool Invalid { get; set; }
 
+    private bool _suppressClick;
+
     private void OnClick()
     {
+        // A focused button synthesises a click for Enter and Space. When the key
+        // handler already handled that key (selecting the active option), the
+        // synthetic click must not toggle the popup back open or closed again.
+        if (_suppressClick)
+        {
+            _suppressClick = false;
+            return;
+        }
+
         if (Disabled) return;
         Parent?.Toggle();
     }
@@ -77,13 +88,13 @@
             case " ":
                 if (!Parent.IsOpen)
                 {
-                    Parent.Open();
-                }
-                else
-                {
-                    await Parent.SelectActiveAsync();
+                    // Leave the key to the native button activation, which raises
+                    // the single click that opens the popup.
+                    return;
                 }
 
+                await Parent.SelectActiveAsync();
+                _suppressClick = true;
                 break;
             case "Escape":
                 if (Parent.IsOpen) Parent.Close();
