@@ -75,5 +75,27 @@ public sealed class SC01_SelectKeyboardE2E(ShowcodeCollection collection) : Show
         await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-expanded", "false");
         (await trigger.GetAttributeAsync("data-value")).ShouldNotBeNullOrWhiteSpace();
     }
-}
 
+    [Fact(DisplayName = "UAC05: Enter opens, ArrowDown walks the options and Enter selects")]
+    [Trait(Spec.UAC, "05")]
+    public async Task UAC05_WalkOpenListFromKeyboard()
+    {
+        var trigger = await FocusTriggerAsync();
+
+        await trigger.PressAsync("Enter");
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-expanded", "true");
+
+        var activeBefore = await trigger.GetAttributeAsync("aria-activedescendant");
+
+        await trigger.PressAsync("ArrowDown");
+
+        var activeAfter = await trigger.GetAttributeAsync("aria-activedescendant");
+        activeAfter.ShouldNotBeNullOrWhiteSpace();
+        activeAfter.ShouldNotBe(activeBefore);
+
+        await trigger.PressAsync("Enter");
+
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-expanded", "false");
+        (await trigger.GetAttributeAsync("data-value")).ShouldNotBeNullOrWhiteSpace();
+    }
+}

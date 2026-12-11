@@ -71,12 +71,10 @@ else
         {
             Parent.RegisterItemText(Value, Text ?? RenderToString() ?? Value);
 
-            // The popover copy also registers listbox order so the trigger can
-            // address the active option with aria-activedescendant.
-            if (InPopover)
-            {
-                Parent.RegisterOption(Value);
-            }
+            // Both copies register listbox order. The hidden copy lives in the
+            // Select's own render tree, so keyboard order survives when the
+            // popover portal renders in a different root or DI scope.
+            Parent.RegisterOption(Value);
         }
     }
 
@@ -119,3 +117,4 @@ else
         return string.IsNullOrEmpty(Class) ? baseClass : $"{baseClass} {Class}";
     }
 }
+
