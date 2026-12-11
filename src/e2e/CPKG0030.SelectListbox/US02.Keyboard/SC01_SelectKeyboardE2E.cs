@@ -92,6 +92,8 @@ public sealed class SC01_SelectKeyboardE2E(ShowcodeCollection collection) : Show
         var activeAfter = await trigger.GetAttributeAsync("aria-activedescendant");
         activeAfter.ShouldNotBeNullOrWhiteSpace();
         activeAfter.ShouldNotBe(activeBefore);
+        (await trigger.GetAttributeAsync("data-active-option")).ShouldBe(activeAfter);
+        await Assertions.Expect(Showcode.Page.Locator("[role='option'][data-active='true']").First).ToBeVisibleAsync();
 
         await trigger.PressAsync("Enter");
 
@@ -99,3 +101,4 @@ public sealed class SC01_SelectKeyboardE2E(ShowcodeCollection collection) : Show
         (await trigger.GetAttributeAsync("data-value")).ShouldNotBeNullOrWhiteSpace();
     }
 }
+

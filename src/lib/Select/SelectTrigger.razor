@@ -12,6 +12,7 @@
         aria-expanded="@(Parent?.IsOpen == true ? "true" : "false")"
         aria-controls="@Parent?.ListboxId"
         aria-activedescendant="@Parent?.ActiveOptionId"
+        data-active-option="@Parent?.ActiveOptionId"
         class="@GetClass()"
         disabled="@Disabled"
         aria-invalid="@Invalid"
@@ -143,4 +144,5 @@
         return string.IsNullOrEmpty(Class) ? result : $"{result} {Class}";
     }
 }
+
 
