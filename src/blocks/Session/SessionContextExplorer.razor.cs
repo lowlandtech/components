@@ -11,8 +11,8 @@ public partial class SessionContextExplorer : TinyComponentBase
     [Parameter] public SessionContextProjectionModel? Projection { get; set; }
     [Parameter] public IReadOnlyList<SessionContextPinModel> Pins { get; set; } = [];
     [Parameter] public string Title { get; set; } = "Context";
-    [Parameter] public string EmptyTitle { get; set; } = "No context nodes";
-    [Parameter] public string EmptyDescription { get; set; } = "Context nodes appear here when application entities are available.";
+    [Parameter] public string EmptyTitle { get; set; } = "Nothing here yet";
+    [Parameter] public string EmptyDescription { get; set; } = "Your work appears here when it is available.";
     [Parameter] public bool ShowHeader { get; set; } = true;
     [Parameter] public bool HasFrame { get; set; } = true;
     [Parameter] public string ExpandedNodesPersistKey { get; set; } = "session-context-expanded-nodes";
@@ -195,3 +195,4 @@ public partial class SessionContextExplorer : TinyComponentBase
         return null;
     }
 }
+
